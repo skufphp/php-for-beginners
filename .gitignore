@@ -1,0 +1,22 @@
+# Dependencies
+/cms/vendor/
+
+# User uploads
+/cms/uploads/
+
+# Configuration
+/cms/config.php
+# Если нужно оставить пример конфига, рекомендуется создать config.example.php
+
+# IDEs and editors
+/.idea/
+/.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker
+.env

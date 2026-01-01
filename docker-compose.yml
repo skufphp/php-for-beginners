@@ -1,0 +1,91 @@
+services:
+  # PHP-FPM
+  php-fpm:
+    build:
+      context: ./docker
+      dockerfile: php.Dockerfile
+    container_name: php-fpm
+    restart: unless-stopped
+    env_file:
+      - ./env/.env
+    volumes:
+      - ./cms/:/var/www/cms
+      - ./config/php/php.ini:/usr/local/etc/php/conf.d/local.ini:ro
+    networks:
+      - php-for-beginners
+    healthcheck:
+      test: [ "CMD", "cgi-fcgi", "-bind", "-connect", "localhost:9000" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # Apache Web Server
+  httpd:
+    image: httpd:2.4-alpine
+    container_name: httpd-server
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./cms/:/var/www/cms/
+      - ./config/httpd/httpd.conf:/usr/local/apache2/conf/httpd.conf
+    networks:
+      - php-for-beginners
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "-", "http://localhost/" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      php-fpm:
+        condition: service_healthy
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.4
+    container_name: mysql-db
+    restart: unless-stopped
+    env_file:
+      - ./env/.env
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - php-for-beginners
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin
+    container_name: phpmyadmin
+    restart: unless-stopped
+    env_file:
+      - ./env/.env
+    ports:
+      - "8080:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - php-for-beginners
+    healthcheck:
+      test: [ "CMD", "wget", "-q", "-O", "-", "http://localhost/" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mysql-data:
+
+networks:
+  php-for-beginners:
+    driver: bridge
